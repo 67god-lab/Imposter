@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guess the Imposter</title>
+<style>
+:root {
+  --bg:#090d18; --panel:#131b2d; --panel2:#1b2740;
+  --text:#f4f6ff; --muted:#929db5; --accent:#7c6cff;
+  --green:#36d399; --red:#ff647c; --border:#293550;
+}
+* {box-sizing:border-box}
+body {
+  margin:0; background:radial-gradient(circle at top,#182342,var(--bg) 55%);
+  color:var(--text); font-family:Arial,sans-serif; min-height:100vh;
+}
+button,input {font:inherit}
+button {
+  border:0; border-radius:12px; padding:13px 17px; cursor:pointer;
+  color:white; font-weight:700; transition:.15s;
+}
+button:active {transform:scale(.97)}
+button:disabled {opacity:.45;cursor:not-allowed}
+.primary {background:linear-gradient(135deg,#806fff,#5949dc)}
+.secondary {background:var(--panel2);border:1px solid var(--border)}
+.danger {background:#532537;color:#ffb7c2}
+.success {background:#174c40;color:#a9ffe0}
+.app {width:min(720px,100%);margin:auto;padding:22px 16px 50px}
+header {text-align:center;padding:18px 0 24px}
+.logo {font-size:42px}
+h1 {font-size:32px;margin:8px 0}
+.subtitle {color:var(--muted);font-size:14px}
+.screen {display:none}
+.screen.active {display:block}
+.card {
+  background:rgba(19,27,45,.96);border:1px solid var(--border);
+  border-radius:18px;padding:19px;margin-bottom:15px;
+}
+h2 {font-size:19px;margin:0 0 14px}
+h3 {font-size:15px;margin:0 0 10px}
+.muted {color:var(--muted)}
+.small {font-size:13px}
+.row {display:flex;gap:9px;align-items:center}
+.row>* {min-width:0}
+.row input {flex:1}
+input {
+  width:100%;background:#0b1221;border:1px solid var(--border);
+  color:white;padding:13px;border-radius:11px;outline:none;
+}
+input:focus {border-color:var(--accent)}
+.field {margin:12px 0}
+.field label {display:block;font-size:13px;color:var(--muted);margin-bottom:7px}
+.player-list {display:grid;gap:8px}
+.player {
+  display:flex;align-items:center;justify-content:space-between;
+  background:#0d1526;padding:11px 13px;border-radius:11px;
+}
+.player span {font-weight:600}
+.player button {padding:7px 10px}
+.categories {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;
+}
+.category {
+  background:#0d1526;border:1px solid var(--border);color:#c7d0e5;
+  text-align:left;padding:12px;border-radius:12px;min-height:54px;
+}
+.category.selected {border-color:var(--accent);background:#28244e;color:white}
+.category .check {float:right;color:var(--green)}
+.tools {display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tools button {padding:8px 11px;font-size:12px}
+.full {width:100%;margin-top:10px}
+.center {text-align:center}
+.big {font-size:30px;font-weight:800;margin:15px 0}
+.role-card {
+  text-align:center;padding:38px 18px;background:#0d1526;
+  border:1px solid var(--border);border-radius:18px;margin:16px 0;
+}
+.role {font-size:36px;font-weight:900;margin:15px 0}
+.role.imposter {color:var(--red)}
+.role.civilian {color:var(--green)}
+.timer {font-size:48px;font-weight:900;text-align:center;margin:15px}
+.word-box {font-size:26px;font-weight:800;margin:18px 0}
+.notice {
+  padding:12px;background:#30294e;border:1px solid #55478c;
+  border-radius:11px;color:#ddd7ff;margin:12px 0;
+}
+.error {
+  padding:12px;background:#48232f;border:1px solid #8d3b50;
+  border-radius:11px;color:#ffc0cb;margin:12px 0;display:none;
+}
+.vote-row {
+  display:flex;justify-content:space-between;align-items:center;
+  padding:11px;background:#0d1526;border-radius:10px;margin:7px 0;
+}
+.vote-row button {padding:8px 12px}
+hr {border:0;border-top:1px solid var(--border);margin:17px 0}
+@media(max-width:420px) {
+  h1{font-size:27px}
+  .categories{grid-template-columns:1fr 1fr}
+  .app{padding-left:12px;padding-right:12px}
+}
+
+/* Refined visual layer */
+:root {
+  --bg:#080b14; --panel:#111827; --panel2:#192337;
+  --text:#f7f8fc; --muted:#9aa7bd; --accent:#8b7cff;
+  --green:#48d9a5; --red:#ff7189; --border:rgba(154,170,205,.16);
+}
+body {
+  background:
+    radial-gradient(ellipse at 50% -12%, rgba(112,91,255,.24), transparent 48%),
+    radial-gradient(ellipse at 100% 45%, rgba(32,119,167,.10), transparent 35%),
+    var(--bg);
+  font-family:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing:-.015em;
+}
+.app {width:min(760px,100%); padding:34px 20px 64px}
+header {padding:20px 0 30px}
+.logo {
+  display:grid; place-items:center; width:72px; height:72px; margin:0 auto 18px;
+  font-size:34px; border-radius:24px;
+  background:linear-gradient(145deg,rgba(139,124,255,.23),rgba(49,69,112,.18));
+  border:1px solid rgba(166,154,255,.25); box-shadow:0 14px 42px rgba(0,0,0,.25);
+}
+h1 {font-size:clamp(27px,5vw,38px); letter-spacing:-.055em; font-weight:850}
+.subtitle {font-size:14px; letter-spacing:.01em}
+.card {
+  position:relative; overflow:hidden;
+  background:linear-gradient(145deg,rgba(20,29,48,.96),rgba(14,21,36,.97));
+  border:1px solid var(--border); border-radius:20px;
+  padding:22px; margin-bottom:16px;
+  box-shadow:0 12px 34px rgba(0,0,0,.13);
+}
+.card h2 {font-size:17px; font-weight:760; letter-spacing:-.025em; margin-bottom:16px}
+.card h2:first-letter {letter-spacing:0}
+button {border-radius:12px; font-size:13px; letter-spacing:.015em; padding:12px 16px}
+button:hover:not(:disabled) {filter:brightness(1.1); transform:translateY(-1px)}
+button:active {transform:scale(.98)}
+.primary {
+  background:linear-gradient(135deg,#9587ff 0%,#6d5bea 52%,#5948d1 100%);
+  box-shadow:0 7px 18px rgba(112,91,235,.22);
+}
+.secondary {background:#1a263b; border:1px solid rgba(166,184,220,.15); color:#dce5f7}
+.danger {background:rgba(143,47,69,.23); border:1px solid rgba(255,113,137,.18); color:#ff9eae}
+.success {background:rgba(36,135,105,.22); border:1px solid rgba(72,217,165,.2); color:#8cf0c8}
+input, textarea, select {
+  width:100%; background:#0a1120; color:var(--text);
+  border:1px solid rgba(154,170,205,.2); border-radius:12px;
+  padding:13px 14px; outline:none; transition:border-color .18s,box-shadow .18s;
+}
+textarea {resize:vertical; min-height:104px; line-height:1.5}
+select {appearance:none; cursor:pointer; padding-right:40px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239aa7bd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 14px center;
+}
+input:focus, textarea:focus, select:focus {border-color:rgba(155,139,255,.85); box-shadow:0 0 0 3px rgba(139,124,255,.13)}
+input::placeholder, textarea::placeholder {color:#68758d}
+.field {margin:16px 0}
+.field label {font-size:12px; font-weight:650; letter-spacing:.035em; text-transform:uppercase; color:#9eabc2}
+.row {gap:10px}
+.player-list {gap:9px}
+.player, .vote-row {
+  background:rgba(7,13,25,.65); border:1px solid rgba(154,170,205,.10);
+  border-radius:13px; padding:11px 13px;
+}
+.player span {font-size:13px}
+.player button {font-size:11px}
+.categories {grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin-top:15px}
+.category {
+  min-height:50px; padding:12px 13px; border-radius:13px;
+  background:rgba(7,13,25,.62); border:1px solid rgba(154,170,205,.13);
+  color:#c5d0e3; font-size:12px; font-weight:650;
+}
+.category:hover {border-color:rgba(155,139,255,.5); background:#171e36}
+.category.selected {border-color:rgba(155,139,255,.7); background:linear-gradient(135deg,rgba(116,96,231,.25),rgba(65,57,126,.2)); color:#fff}
+.category .check {color:#a99cff}
+.tools {gap:8px; margin:14px 0 10px}
+.tools button {font-size:11px}
+.full {margin-top:11px; min-height:45px}
+#startGame {min-height:56px; font-size:14px!important; letter-spacing:.08em; border-radius:15px}
+.role-card {
+  background:radial-gradient(ellipse at top,rgba(139,124,255,.12),transparent 65%),#0a1120;
+  border:1px solid rgba(155,139,255,.22); border-radius:20px; padding:42px 20px;
+}
+.role {font-size:clamp(28px,6vw,39px); letter-spacing:-.04em}
+.role.imposter {color:#ff7e98; text-shadow:0 0 28px rgba(255,100,124,.15)}
+.role.civilian {color:#5ce2b2; text-shadow:0 0 28px rgba(54,211,153,.13)}
+.word-box {font-size:clamp(24px,5vw,32px); letter-spacing:-.03em}
+.timer {font-variant-numeric:tabular-nums; font-size:clamp(52px,12vw,70px); letter-spacing:-.06em; margin:26px 0 12px}
+.notice {background:rgba(110,91,211,.13); border-color:rgba(155,139,255,.25); color:#e2ddff}
+.error {background:rgba(143,47,69,.16); border-color:rgba(255,113,137,.28)}
+.vote-row {margin:9px 0; padding:12px 13px}
+.vote-row strong {font-size:13px}
+hr {border-top-color:rgba(154,170,205,.15); margin:21px 0}
+#resultWord {color:#b3a8ff; font-size:34px}
+.muted {color:var(--muted)}
+.small {font-size:12px; line-height:1.55}
+.screen.active {animation:screenIn .24s ease-out}
+@keyframes screenIn {from {opacity:0; transform:translateY(7px)} to {opacity:1; transform:translateY(0)}}
+@media(max-width:520px) {
+  .app {padding:22px 13px 42px}
+  .card {padding:18px; border-radius:17px}
+  .categories {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .row {align-items:stretch}
+  .row input {min-width:0}
+  .row button {padding-left:14px; padding-right:14px}
+}
+@media(prefers-reduced-motion:reduce) {*,*::before,*::after {animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="logo">🕵️</div>
+  <h1>GUESS THE IMPOSTER</h1>
+  <div class="subtitle">One word. One secret. Find the imposters.</div>
+</header>
+
+<!-- SETUP -->
+<section id="setup" class="screen active">
+  <div class="card">
+    <h2>👥 Players</h2>
+    <div class="row">
+      <input id="playerInput" placeholder="Enter a player's name" maxlength="20">
+      <button class="primary" id="addPlayer">Add</button>
+    </div>
+    <div class="player-list" id="playerList" style="margin-top:12px"></div>
+    <p class="muted small" id="playerCount">0 players</p>
+  </div>
+
+  <div class="card">
+    <h2>🎭 Game settings</h2>
+    <div class="field">
+      <label for="imposterCount">Number of imposters</label>
+      <select id="imposterCount">
+        <option value="1">1 imposter</option>
+        <option value="2">2 imposters</option>
+        <option value="3">3 imposters</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="timerLength">Discussion timer</label>
+      <select id="timerLength">
+        <option value="1">1 minute</option>
+        <option value="2">2 minutes</option>
+        <option value="3" selected>3 minutes</option>
+        <option value="4">4 minutes</option>
+        <option value="5">5 minutes</option>
+        <option value="6">6 minutes</option>
+        <option value="7">7 minutes</option>
+        <option value="8">8 minutes</option>
+        <option value="9">9 minutes</option>
+        <option value="10">10 minutes</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="hintSetting">Imposter word hint</label>
+      <select id="hintSetting">
+        <option value="yes">Show one random word hint</option>
+        <option value="no">No hint</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📚 Choose categories</h2>
+    <p class="muted small">Choose one category or combine as many as you want.</p>
+    <div class="tools">
+      <button class="secondary" id="selectAll">Select all</button>
+      <button class="secondary" id="selectNone">Deselect all</button>
+    </div>
+    <div class="categories" id="categories"></div>
+    <p class="muted small" id="categoryCount"></p>
+  </div>
+
+  <div class="card">
+    <h2>✏️ Custom words</h2>
+    <p class="muted small">Add your own words. Each line becomes a separate word.</p>
+    <textarea id="customWords" rows="4" placeholder="Example:
+Basketball
+Pizza
+Minecraft"></textarea>
+    <button class="secondary full" id="saveCustom">Save custom words</button>
+    <p class="muted small" id="customStatus"></p>
+  </div>
+
+  <div class="error" id="setupError"></div>
+  <button class="primary full" id="startGame" style="font-size:17px;padding:17px">
+    START GAME →
+  </button>
+</section>
+
+<!-- REVEAL -->
+<section id="reveal" class="screen">
+  <div class="card center">
+    <p class="muted">PASS THE PHONE TO</p>
+    <div class="big" id="revealPlayer"></div>
+    <p class="muted small">Make sure nobody else can see the screen.</p>
+    <div class="role-card" id="roleCard">
+      <div class="muted">Your secret role</div>
+      <div class="role" id="roleText">?</div>
+      <div id="roleInfo" class="muted"></div>
+      <div class="word-box" id="secretWord"></div>
+    </div>
+    <button class="primary full" id="revealButton">REVEAL MY ROLE</button>
+    <button class="secondary full" id="nextPlayer" style="display:none">HIDE & PASS PHONE →</button>
+  </div>
+</section>
+
+<!-- DISCUSSION -->
+<section id="discussion" class="screen">
+  <div class="card center">
+    <h2>🗣️ Discussion time!</h2>
+    <p class="muted">Talk about the secret word. Figure out who doesn't know it.</p>
+    <div class="timer" id="timer">03:00</div>
+    <p class="muted small" id="timerStatus">Timer is ready.</p>
+    <button class="primary full" id="timerStart">START TIMER</button>
+    <button class="secondary full" id="timerPause">PAUSE TIMER</button>
+    <button class="secondary full" id="goVote">GO TO VOTING →</button>
+  </div>
+</section>
+
+<!-- VOTING -->
+<section id="voting" class="screen">
+  <div class="card">
+    <h2>🗳️ Who is the imposter?</h2>
+    <p class="muted small">Choose the player you think is the imposter.</p>
+    <div id="voteList"></div>
+    <button class="primary full" id="finishVote">REVEAL RESULTS</button>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section id="results" class="screen">
+  <div class="card center">
+    <h2>🏆 Game results</h2>
+    <div class="big" id="resultWord"></div>
+    <p class="muted">The secret word was</p>
+    <hr>
+    <h3>Imposters</h3>
+    <div id="resultImposters"></div>
+    <hr>
+    <h3>Players who were not imposters</h3>
+    <div id="resultPlayers"></div>
+    <hr>
+    <h3>Votes</h3>
+    <div id="resultVotes"></div>
+    <button class="primary full" id="playAgain">PLAY AGAIN ↻</button>
+    <button class="secondary full" id="backSetup">BACK TO SETUP</button>
+  </div>
+</section>
+</div>
+
+<script>
+"use strict";
+
+
+const WORDS = {
+  "Animals": [
+    "Dog","Cat","Lion","Tiger","Elephant","Giraffe","Monkey","Bear","Rabbit","Horse",
+    "Cow","Pig","Sheep","Goat","Chicken","Duck","Penguin","Dolphin","Shark","Whale",
+    "Turtle","Frog","Snake","Mouse","Squirrel","Fox","Wolf","Zebra","Kangaroo","Panda"
+  ],
+  "Food": [
+    "Pizza","Burger","Hot Dog","French Fries","Tacos","Sushi","Pasta","Spaghetti","Sandwich","Chicken Nuggets",
+    "Ice Cream","Chocolate","Cookie","Donut","Pancakes","Waffles","Popcorn","Chips","Apple","Banana",
+    "Strawberry","Watermelon","Cheese","Mac and Cheese","Rice","Soup","Salad","Steak","Cake","Cupcake"
+  ],
+  "Sports": [
+    "Football","Basketball","Soccer","Baseball","Tennis","Hockey","Volleyball","Golf","Swimming","Running",
+    "Boxing","Wrestling","Bowling","Skateboarding","Surfing","Skiing","Snowboarding","Gymnastics","Dancing","Biking",
+    "Badminton","Ping Pong","Karate","Fishing","Jump Rope","Cheerleading","Ice Skating","Horse Racing","Track","Weightlifting"
+  ],
+  "Movies": [
+    "Toy Story","Shrek","Frozen","Finding Nemo","The Lion King","Cars","Home Alone","Spider-Man","Batman","Superman",
+    "Harry Potter","Star Wars","Jurassic Park","The Avengers","Minions","Despicable Me","Moana","Aladdin","Coco","The Incredibles",
+    "Jumanji","Titanic","Avatar","The Lego Movie","Kung Fu Panda","The Little Mermaid","Willy Wonka","The Grinch","Sonic the Hedgehog","The Mario Movie"
+  ],
+  "Marvel": [
+    "Spider-Man","Iron Man","Hulk","Thor","Captain America","Black Panther","Black Widow","Doctor Strange","Loki","Thanos",
+    "Ant-Man","Hawkeye","Captain Marvel","Wolverine","Deadpool","Venom","Groot","Rocket Raccoon","Star-Lord","Gamora",
+    "The Avengers","The Guardians of the Galaxy","Nick Fury","Falcon","Ultron","Green Goblin","Doctor Octopus","Wanda","Vision","Shang-Chi"
+  ],
+  "Video Games": [
+    "Minecraft","Roblox","Fortnite","Mario Kart","Super Mario","Pokemon","Among Us","Call of Duty","FIFA","Madden",
+    "Sonic","Pac-Man","Tetris","Animal Crossing","The Sims","Rocket League","Subway Surfers","Fall Guys","Clash Royale","Brawl Stars",
+    "GTA","Zelda","Donkey Kong","Mario Party","Just Dance","Five Nights at Freddy's","Minecraft Dungeons","Wii Sports","Angry Birds","Temple Run"
+  ],
+  "Countries": [
+    "United States","Canada","Mexico","Brazil","France","Germany","Italy","Spain","Japan","China",
+    "India","Australia","England","Ireland","Scotland","Egypt","South Korea","North Korea","Russia","Ukraine",
+    "Argentina","Portugal","Greece","Turkey","Saudi Arabia","Sweden","Norway","South Africa","New Zealand","Jamaica"
+  ],
+  "School": [
+    "Math","Science","History","English","Homework","Backpack","Pencil","Pen","Calculator","Library",
+    "Teacher","Principal","Classroom","Lunch","Recess","Test","Notebook","Eraser","Ruler","Crayons",
+    "Markers","Desk","Computer","School Bus","Locker","Gym","Cafeteria","Report Card","Field Trip","Graduation"
+  ],
+  "Technology": [
+    "Phone","Laptop","Computer","Tablet","Keyboard","Mouse","Headphones","Camera","Television","Charger",
+    "Microphone","Printer","Smartwatch","Video Game Console","Controller","Monitor","Speaker","Wi-Fi","Bluetooth","Robot",
+    "Drone","Remote Control","USB Drive","Webcam","Battery","Flashlight","Calculator","Touchscreen","Selfie Stick","Smart TV"
+  ],
+  "Celebrities": [
+    "Taylor Swift","MrBeast","Dwayne Johnson","Tom Holland","Zendaya","Ariana Grande","Justin Bieber","Beyonce","Drake","Rihanna",
+    "Kevin Hart","Ryan Reynolds","Tom Cruise","Will Smith","Leonardo DiCaprio","Selena Gomez","Billie Eilish","Bruno Mars","Ed Sheeran","Snoop Dogg",
+    "LeBron James","Stephen Curry","Cristiano Ronaldo","Lionel Messi","Michael Jordan","Serena Williams","Patrick Mahomes","Tom Brady","Gordon Ramsay","Jack Black"
+  ],
+  "Brands": [
+    "Nike","Adidas","Apple","Samsung","Google","Microsoft","Amazon","McDonald's","Coca-Cola","Pepsi",
+    "Lego","Disney","Nintendo","Tesla","Puma","Jordan","Gucci","Sony","PlayStation","Xbox",
+    "Toyota","Honda","BMW","Mercedes-Benz","Ford","Ferrari","Walmart","Target","Netflix","YouTube"
+  ],
+  "Vehicles": [
+    "Car","Sports Car","Truck","Pickup Truck","Motorcycle","Bicycle","School Bus","Helicopter","Airplane","Submarine",
+    "Tractor","Ambulance","Fire Truck","Police Car","Train","Boat","Race Car","Taxi","Limousine","Van",
+    "Jet","Hot Air Balloon","Yacht","Sailboat","Jet Ski","Go-Kart","Dirt Bike","Dump Truck","RV","Scooter"
+  ],
+  "Places": [
+    "Beach","Airport","Hospital","Shopping Mall","Museum","Zoo","Stadium","Restaurant","Library","Amusement Park",
+    "Hotel","School","Farm","Aquarium","Movie Theater","Park","Gym","Swimming Pool","Water Park","Bowling Alley",
+    "Skate Park","Concert","Church","Castle","Desert","Mountain","Forest","Island","Cave","Supermarket"
+  ],
+  "Jobs": [
+    "Doctor","Teacher","Police Officer","Firefighter","Chef","Pilot","Athlete","Dentist","Photographer","Mechanic",
+    "Lawyer","Astronaut","Veterinarian","Nurse","Surgeon","Electrician","Plumber","Carpenter","Farmer","Baker",
+    "Barber","Actor","Singer","Dancer","Artist","Builder","Bus Driver","Mail Carrier","Lifeguard","Football Coach"
+  ],
+  "Music": [
+    "Guitar","Piano","Drums","Violin","Flute","Trumpet","Microphone","Concert","DJ","Singer",
+    "Rap","Rock Music","Jazz","Pop Music","Hip-Hop","Country Music","Cello","Harp","Ukulele","Keyboard",
+    "Tambourine","Banjo","Harmonica","Choir","Music Video","Album","Playlist","Headphones","Music Festival","Karaoke"
+  ],
+  "Nature": [
+    "Mountain","Ocean","Volcano","Waterfall","Desert","Forest","River","Rainbow","Thunder","Lightning",
+    "Island","Sunset","Tornado","Earthquake","Cave","Jungle","Rainforest","Iceberg","Comet","Meteor",
+    "Galaxy","Planet","Moon","Sun","Star","Eclipse","Lake","Pond","Flower","Tree"
+  ],
+  "Clothing": [
+    "Hoodie","Sneakers","Jeans","Jacket","Hat","Socks","Gloves","Scarf","Shorts","Suit",
+    "Dress","Sunglasses","Sweater","Boots","T-Shirt","Pants","Skirt","Coat","Raincoat","Vest",
+    "Tie","Belt","Watch","Bracelet","Necklace","Ring","Cap","Beanie","Sandals","Pajamas"
+  ],
+  "Household": [
+    "Refrigerator","Sofa","Bed","Lamp","Mirror","Toaster","Microwave","Vacuum","Clock","Pillow",
+    "Blanket","Desk","Shower","Door","Window","Television","Bookshelf","Dining Table","Chair","Stove",
+    "Oven","Washing Machine","Dryer","Fan","Air Conditioner","Curtains","Rug","Trash Can","Broom","Towel"
+  ],
+  "Fantasy": [
+    "Dragon","Wizard","Unicorn","Vampire","Werewolf","Mermaid","Fairy","Goblin","Giant","Elf",
+    "Ghost","Witch","Knight","Castle","Troll","Phoenix","Zombie","Skeleton","Princess","King",
+    "Queen","Magic Wand","Magic Potion","Flying Carpet","Haunted House","Magic Mirror","Flying Broom","Treasure Chest","Monster","Fairy Tale"
+  ],
+  "Weather": [
+    "Rain","Snow","Hurricane","Fog","Hail","Hot Day","Cold Day","Breeze","Clouds","Sunshine",
+    "Drought","Frost","Wind","Storm","Thunderstorm","Tornado","Drizzle","Rainbow","Lightning","Sandstorm",
+    "Ice Storm","Snowfall","Cloudy Day","Sunny Day","Windy Day","Rainy Day","Snowy Day","Heatwave","Blizzard","Thunder"
+  ],
+  "Ocean": [
+    "Octopus","Jellyfish","Whale","Sea Turtle","Starfish","Seahorse","Crab","Lobster","Coral Reef","Stingray",
+    "Clownfish","Seal","Walrus","Squid","Sea Lion","Shark","Dolphin","Orca","Pufferfish","Swordfish",
+    "Eel","Shrimp","Oyster","Clam","Sea Urchin","Manatee","Narwhal","Hermit Crab","Seaweed","Seagull"
+  ],
+  "Random": [
+    "Toothbrush","Wallet","Spoon","Suitcase","Telescope","Backpack","Key","Umbrella","Balloon","Candle",
+    "Magnet","Battery","Compass","Dice","Flashlight","Passport","Water Bottle","Notebook","Scissors","Glue",
+    "Tape","Rope","Ladder","Hammer","Screwdriver","Remote Control","Board Game","Playing Cards","Puzzle","Rubik's Cube",
+    "Alarm Clock","Calendar","Camera","Lunchbox","Helmet","Skateboard","Soccer Ball","Basketball","Yo-Yo","Kite"
+  ]
+};
+
+
+const $ = id => document.getElementById(id);
+const state = {
+  players: JSON.parse(localStorage.getItem("imposter_players") || "[]"),
+  selected: new Set(Object.keys(WORDS)),
+  custom: JSON.parse(localStorage.getItem("imposter_custom") || "[]"),
+  order: [], imposters: new Set(), word: "", category: "", hint: "",
+  revealIndex: 0, votes: {}, seconds: 180, timerId: null
+};
+
+function save() {
+  localStorage.setItem("imposter_players", JSON.stringify(state.players));
+  localStorage.setItem("imposter_custom", JSON.stringify(state.custom));
+}
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  $(id).classList.add("active");
+}
+function showError(message) {
+  $("setupError").textContent = message;
+  $("setupError").style.display = "block";
+}
+function clearError() {
+  $("setupError").style.display = "none";
+}
+
+function renderPlayers() {
+  const list = $("playerList");
+  list.replaceChildren();
+  state.players.forEach((name,index) => {
+    const row = document.createElement("div");
+    row.className = "player";
+    const label = document.createElement("span");
+    label.textContent = (index+1) + ". " + name;
+    const remove = document.createElement("button");
+    remove.className = "danger";
+    remove.textContent = "Remove";
+    remove.addEventListener("click", () => {
+      state.players.splice(index,1);
+      save(); renderPlayers();
+    });
+    row.append(label,remove);
+    list.append(row);
+  });
+  $("playerCount").textContent = state.players.length + " players added";
+}
+function addPlayer() {
+  const input = $("playerInput");
+  const name = input.value.trim();
+  if (!name) return;
+  if (state.players.length >= 20) return alert("Maximum 20 players.");
+  if (state.players.some(p => p.toLowerCase() === name.toLowerCase()))
+    return alert("That player is already on the list.");
+  state.players.push(name);
+  input.value = "";
+  save(); renderPlayers(); input.focus();
+}
+
+function getCategories() {
+  const names = Object.keys(WORDS);
+  if (state.custom.length) names.push("Custom Words");
+  return names;
+}
+function renderCategories() {
+  const container = $("categories");
+  container.replaceChildren();
+  getCategories().forEach(name => {
+    const button = document.createElement("button");
+    button.className = "category" + (state.selected.has(name) ? " selected" : "");
+    button.textContent = name;
+    if (state.selected.has(name)) {
+      const check = document.createElement("span");
+      check.className = "check";
+      check.textContent = "✓";
+      button.append(check);
+    }
+    button.addEventListener("click", () => {
+      if (state.selected.has(name)) state.selected.delete(name);
+      else state.selected.add(name);
+      renderCategories();
+    });
+    container.append(button);
+  });
+  $("categoryCount").textContent = state.selected.size + " categories selected";
+}
+function selectCategories(all) {
+  state.selected = new Set(all ? getCategories() : []);
+  renderCategories();
+}
+function saveCustomWords() {
+  state.custom = $("customWords").value.split("\n")
+    .map(w => w.trim()).filter(Boolean);
+  state.custom = [...new Set(state.custom)];
+  if (state.custom.length) state.selected.add("Custom Words");
+  else state.selected.delete("Custom Words");
+  save();
+  renderCategories();
+  $("customStatus").textContent = state.custom.length + " custom words saved.";
+}
+
+function shuffle(array) {
+  const copy = [...array];
+  for (let i=copy.length-1;i>0;i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [copy[i],copy[j]] = [copy[j],copy[i]];
+  }
+  return copy;
+}
+
+// Every built-in word receives two plain-language descriptive clues.
+// A random clue is selected once per round and shared by all imposters.
+const WORD_HINTS = {
+  "Lion": ["Known for its loud roar", "Lives in a group called a pride"],
+  "Dog": ["Often trained to fetch things", "Many people keep one as a pet"],
+  "Cat": ["Often purrs when it is happy", "Likes to chase small moving things"],
+  "Elephant": ["Uses its trunk to pick things up", "One of the largest land animals"],
+  "Giraffe": ["Can reach leaves high in trees", "Has a spotted coat and very long legs"],
+  "Monkey": ["Often climbs and swings through trees", "Many kinds eat fruit and nuts"],
+  "Bear": ["Some kinds sleep through much of winter", "Can be found catching fish in rivers"],
+  "Rabbit": ["Has long ears and powerful back legs", "Often hops and likes carrots"],
+  "Horse": ["People can ride it", "Runs on four legs and has hooves"],
+  "Cow": ["Often kept on farms for milk", "Says moo"],
+  "Pig": ["Often lives on a farm", "Known for its curly tail"],
+  "Sheep": ["Its thick coat can be made into wool", "Often lives in a flock"],
+  "Goat": ["Can climb steep rocky places", "Often has horns and a short beard"],
+  "Chicken": ["Lays eggs", "Says cluck and lives on farms"],
+  "Duck": ["Has webbed feet for swimming", "Often makes a quacking sound"],
+  "Penguin": ["A bird that cannot fly", "Uses its flippers to swim in cold water"],
+  "Dolphin": ["Uses clicks and whistles to communicate", "Often jumps out of the water"],
+  "Shark": ["Has several rows of teeth", "Moves through the ocean with fins"],
+  "Whale": ["Breathes air through a blowhole", "One of the biggest animals on Earth"],
+  "Turtle": ["Can pull its head into a shell", "Moves slowly on land"],
+  "Frog": ["Starts life as a tadpole", "Can catch insects with a sticky tongue"],
+  "Snake": ["Moves without legs", "Uses its tongue to sense what is nearby"],
+  "Mouse": ["A tiny animal that likes to nibble", "Often shown eating cheese in cartoons"],
+  "Squirrel": ["Often hides nuts for later", "Can run along tree branches"],
+  "Fox": ["Has a bushy tail", "Often shown as clever in stories"],
+  "Wolf": ["Often travels in a pack", "Looks similar to a large wild dog"],
+  "Zebra": ["Has black-and-white stripes", "Looks like a horse with a striped coat"],
+  "Kangaroo": ["Carries its baby in a pouch", "Moves by making big hops"],
+  "Panda": ["Eats mostly bamboo", "Has black patches around its eyes"],
+  "Pizza": ["Often cut into slices", "Can have many toppings on a round base"],
+  "Burger": ["Usually served inside a bun", "Often comes with lettuce, cheese, or pickles"],
+  "Hot Dog": ["Usually served in a long bun", "Often topped with mustard or ketchup"],
+  "French Fries": ["Usually served as thin fried potato sticks", "Often eaten with ketchup"],
+  "Tacos": ["Often filled with meat, cheese, and salsa", "Usually folded in a soft or crunchy shell"],
+  "Sushi": ["Often made with rice and seaweed", "A popular dish from Japan"],
+  "Pasta": ["Often served with sauce", "Comes in shapes like spirals and tubes"],
+  "Spaghetti": ["Long thin noodles", "Often served with tomato sauce"],
+  "Sandwich": ["Has filling between pieces of bread", "Easy to pack for lunch"],
+  "Chicken Nuggets": ["Small bite-sized pieces", "Often dipped in sauce"],
+  "Ice Cream": ["A frozen dessert", "Can come in a cone or a cup"],
+  "Chocolate": ["Often made from cocoa beans", "Can be milk, dark, or white"],
+  "Cookie": ["A small baked sweet treat", "Often has chocolate chips"],
+  "Donut": ["A sweet ring-shaped treat", "Often covered with icing or sprinkles"],
+  "Pancakes": ["Usually stacked for breakfast", "Often topped with syrup"],
+  "Waffles": ["Have a grid pattern on top", "Often eaten with syrup or fruit"],
+  "Popcorn": ["Pops when heated", "A popular snack at movie theaters"],
+  "Chips": ["A crunchy snack", "Often eaten from a bag"],
+  "Apple": ["Can be red, green, or yellow", "Often packed as a snack"],
+  "Banana": ["Has a peel that you remove", "Often grows in bunches"],
+  "Strawberry": ["A red fruit with tiny seeds on the outside", "Often used on cakes and desserts"],
+  "Watermelon": ["Has a green outside and juicy red inside", "A popular fruit at summer picnics"],
+  "Cheese": ["Made from milk", "Can be melted on many foods"],
+  "Mac and Cheese": ["Pasta covered in a cheesy sauce", "A popular comfort food"],
+  "Rice": ["Small grains often served with meals", "A staple food in many countries"],
+  "Soup": ["Usually eaten with a spoon", "Can be served warm in a bowl"],
+  "Salad": ["Often made with fresh vegetables", "Usually served in a bowl"],
+  "Steak": ["A piece of meat often grilled", "Can be cooked rare or well done"],
+  "Cake": ["Often served at birthdays", "Usually has layers or frosting"],
+  "Cupcake": ["A small cake baked in a paper cup", "Often topped with frosting"],
+  "Basketball": ["Players try to score through a high hoop", "A three-pointer is worth extra points"],
+  "Soccer": ["Players mostly use their feet", "The aim is to score in the other team's goal"],
+  "Football": ["A touchdown is a major way to score", "Players often wear helmets and pads"],
+  "Baseball": ["Uses a bat, a ball, and bases", "Players try to hit the ball and run around the diamond"],
+  "Tennis": ["Players hit a ball over a net with rackets", "A match is split into games and sets"],
+  "Hockey": ["Players use sticks to move a puck", "Often played on ice"],
+  "Volleyball": ["Teams hit a ball over a high net", "Players are not allowed to catch the ball"],
+  "Golf": ["Players try to get a small ball into holes", "Clubs are used to hit the ball across a course"],
+  "Swimming": ["A sport done in a pool or open water", "Races can use strokes like freestyle and backstroke"],
+  "Running": ["A race can be measured in miles or meters", "One foot is always off the ground between steps"],
+  "Boxing": ["Two opponents compete in a ring", "Matches use gloves and rounds"],
+  "Wrestling": ["The goal is to control or pin an opponent", "Often involves grappling on a mat"],
+  "Bowling": ["Players roll a ball down a lane", "The aim is to knock down ten pins"],
+  "Skateboarding": ["You ride on a board with four small wheels", "Tricks can include flips and grinds"],
+  "Surfing": ["You ride on top of ocean waves", "A board is used to balance on moving water"],
+  "Skiing": ["You slide down snowy slopes", "Usually done with two long boards on your feet"],
+  "Snowboarding": ["You ride down a snowy hill sideways", "Both feet are attached to one board"],
+  "Gymnastics": ["Includes flips, balance, and routines", "Events can use bars, beams, or a floor mat"],
+  "Dancing": ["Movement is matched to music", "Can be done alone or with a partner"],
+  "Biking": ["You travel using pedals and two wheels", "A helmet helps protect your head"],
+  "Badminton": ["Players hit a feathered object over a net", "Uses lightweight rackets"],
+  "Ping Pong": ["A small ball bounces on a table", "Also known as table tennis"],
+  "Karate": ["A martial art with punches and kicks", "Students often wear colored belts"],
+  "Fishing": ["A rod and line are often used", "People wait for a fish to take the bait"],
+  "Jump Rope": ["You swing a rope and hop over it", "Often used for exercise"],
+  "Cheerleading": ["Teams perform chants, jumps, and stunts", "Often seen supporting sports teams"],
+  "Ice Skating": ["You glide across ice", "Blades are attached to special boots"],
+  "Horse Racing": ["Riders compete on horses", "The winner is the first to finish the course"],
+  "Track": ["Races are held around an oval", "Events can include sprints and relays"],
+  "Weightlifting": ["Athletes lift heavy bars or weights", "Strength is the main focus"],
+  "Minecraft": ["Players collect resources to craft items", "Its world is made of blocks"],
+  "Roblox": ["Players use avatars in many user-made experiences", "One game can be a racing course and another a role-play world"],
+  "Fortnite": ["Players try to be the last ones standing", "Known for its dances and colorful outfits"],
+  "Mario Kart": ["Characters race and throw items", "Bananas and shells can slow down rivals"],
+  "Super Mario": ["A plumber jumps through colorful levels", "Often tries to rescue Princess Peach"],
+  "Pokemon": ["Trainers collect creatures and battle with them", "Some creatures can evolve into new forms"],
+  "Among Us": ["Players complete tasks while looking for a traitor", "Meetings are called when someone reports a body"],
+  "Call of Duty": ["A popular series of military-style action games", "Many versions include team-based online matches"],
+  "FIFA": ["A video game series about the world's most popular sport", "Players build teams of real football stars"],
+  "Madden": ["A video game series based on American football", "Players control teams and try to score touchdowns"],
+  "Sonic": ["A very fast blue video game character", "Often collects golden rings"],
+  "Pac-Man": ["A yellow character moves through a maze", "Tries to eat dots while avoiding ghosts"],
+  "Tetris": ["Different-shaped blocks fall from the top", "You clear lines by filling every space"],
+  "Animal Crossing": ["You live among animal neighbors", "Known for decorating a home and island"],
+  "The Sims": ["You create people and guide their lives", "Characters have needs like hunger and energy"],
+  "Rocket League": ["Cars try to hit a giant ball into a goal", "Mixes driving with a team sport"],
+  "Subway Surfers": ["A character runs along train tracks", "You dodge trains and collect coins"],
+  "Fall Guys": ["Funny characters race through obstacle courses", "Players try not to fall off the course"],
+  "Clash Royale": ["Players use cards to send troops into battle", "The goal is to destroy towers"],
+  "Brawl Stars": ["Short matches feature different fighters", "Players use special attacks and abilities"],
+  "GTA": ["An open-world game set in a city", "Players can drive many kinds of vehicles"],
+  "Zelda": ["A hero often explores dungeons and solves puzzles", "The series features a kingdom called Hyrule"],
+  "Donkey Kong": ["A large ape is a famous character", "Barrels are a well-known part of its games"],
+  "Mario Party": ["Friends compete in mini-games", "The board game has stars and spaces"],
+  "Just Dance": ["Players copy dance moves on screen", "Popular songs are part of the game"],
+  "Five Nights at Freddy's": ["A night guard watches over a creepy restaurant", "Animatronic characters move around after dark"],
+  "Wii Sports": ["Uses motion controls for sports games", "Includes bowling and tennis"],
+  "Angry Birds": ["Birds are launched at structures", "The goal is to knock down green pigs"],
+  "Temple Run": ["A character runs away through ancient ruins", "You swipe to turn, jump, and slide"],
+  "United States": ["Its flag has stars and stripes", "Its capital is Washington, D.C."],
+  "Canada": ["Its flag has a maple leaf", "Known for very cold winters in many areas"],
+  "Mexico": ["Its flag has an eagle on a cactus", "Known for tacos and ancient pyramids"],
+  "Brazil": ["Famous for football and the Amazon rainforest", "Its flag has a yellow diamond"],
+  "France": ["Its capital is Paris", "The Eiffel Tower is found here"],
+  "Germany": ["Its flag has black, red, and gold stripes", "Known for cars and Oktoberfest"],
+  "Italy": ["Its shape is often compared to a boot", "Known for pizza, pasta, and Rome"],
+  "Spain": ["Known for flamenco dancing", "Its capital is Madrid"],
+  "Japan": ["Known for sushi and anime", "Mount Fuji is found here"],
+  "China": ["The Great Wall is found here", "Known for pandas and a very large population"],
+  "India": ["The Taj Mahal is found here", "Known for many languages and spicy dishes"],
+  "Australia": ["Kangaroos live in the wild here", "Its famous landmark is the Sydney Opera House"],
+  "England": ["Big Ben is a famous landmark here", "Part of the United Kingdom"],
+  "Ireland": ["Known for green landscapes", "Its flag is green, white, and orange"],
+  "Scotland": ["Known for bagpipes and kilts", "Edinburgh is its capital"],
+  "Egypt": ["Famous for pyramids and the Sphinx", "The Nile River runs through it"],
+  "South Korea": ["Known for K-pop and Korean dramas", "Seoul is its capital"],
+  "North Korea": ["Its capital is Pyongyang", "Located on the northern part of the Korean Peninsula"],
+  "Russia": ["The world's largest country by land area", "Moscow is its capital"],
+  "Ukraine": ["Its flag is blue and yellow", "Kyiv is its capital"],
+  "Argentina": ["Known for tango and football", "Buenos Aires is its capital"],
+  "Portugal": ["Known for colorful tiled buildings", "Lisbon is its capital"],
+  "Greece": ["Known for ancient temples and islands", "Athens is its capital"],
+  "Turkey": ["Istanbul sits between Europe and Asia", "Known for kebabs and hot-air balloons in Cappadocia"],
+  "Saudi Arabia": ["The city of Mecca is here", "Much of the country is desert"],
+  "Sweden": ["Known for the northern lights in some areas", "Stockholm is its capital"],
+  "Norway": ["Known for fjords and northern lights", "Oslo is its capital"],
+  "South Africa": ["Known for safaris and Table Mountain", "Has three capital cities"],
+  "New Zealand": ["Known for dramatic mountains and the haka", "Its two main islands are called North and South"],
+  "Jamaica": ["Reggae music began here", "Known for sprinters and beaches"],
+  "Math": ["You work with numbers and equations", "Can include multiplication and fractions"],
+  "Science": ["You learn how the natural world works", "Experiments are often part of this class"],
+  "History": ["You study people and events from the past", "Can include ancient civilizations and wars"],
+  "English": ["You read books and write essays", "Grammar and spelling are often studied"],
+  "Homework": ["You do it outside of class", "Teachers may collect it the next day"],
+  "Backpack": ["You carry it over your shoulders", "Often holds books and school supplies"],
+  "Pencil": ["You can erase what you write with it", "Needs sharpening when its tip gets dull"],
+  "Pen": ["It uses ink instead of graphite", "You usually cannot erase what it writes"],
+  "Calculator": ["It helps solve math problems", "Has buttons for numbers and operations"],
+  "Library": ["A quiet place where you can borrow books", "Often has shelves and study tables"],
+  "Teacher": ["Explains lessons to a class", "Checks assignments and gives grades"],
+  "Principal": ["Leads a school", "May make announcements over the loudspeaker"],
+  "Classroom": ["Students sit here for lessons", "Usually has desks and a board"],
+  "Lunch": ["A meal eaten in the middle of the day", "Students may eat it in a cafeteria"],
+  "Recess": ["A break from lessons", "Often gives students time to play outside"],
+  "Test": ["Checks what you have learned", "Usually has questions to answer"],
+  "Notebook": ["Has pages for writing notes", "Often used during lessons"],
+  "Eraser": ["Removes pencil marks", "Often found at the end of a pencil"],
+  "Ruler": ["Helps draw straight lines", "Often measures inches or centimeters"],
+  "Crayons": ["Used to color pictures", "Often come in a box with many colors"],
+  "Markers": ["Used for bold colorful writing", "Can have thick or thin tips"],
+  "Desk": ["A place to sit and work", "Often has drawers or a flat top"],
+  "Computer": ["Can run apps and browse the internet", "Uses a screen and keyboard"],
+  "School Bus": ["Usually yellow", "Stops to pick up students"],
+  "Locker": ["A small storage space at school", "Usually opened with a key or combination"],
+  "Gym": ["A place for sports and exercise", "Often has basketball hoops"],
+  "Cafeteria": ["A place where students eat", "Food is often served on trays"],
+  "Report Card": ["Shows grades for school subjects", "Usually sent home several times a year"],
+  "Field Trip": ["A class visit away from school", "Might involve a museum or zoo"],
+  "Graduation": ["Marks the end of a school level", "Often includes caps, gowns, and a ceremony"],
+  "Phone": ["You can call and text people with it", "Many people use it to take pictures"],
+  "Laptop": ["A computer you can fold shut", "You can carry it in a bag"],
+  "Tablet": ["A flat touchscreen device", "Usually bigger than a phone and smaller than a laptop"],
+  "Keyboard": ["Has keys for typing", "Used to enter letters into a computer"],
+  "Mouse": ["Moves a pointer on a computer screen", "Usually has buttons and a scroll wheel"],
+  "Headphones": ["You wear them over or in your ears", "Let you listen without using a loud speaker"],
+  "Camera": ["Takes photos or records video", "Can have a lens that zooms in"],
+  "Television": ["Shows programs, movies, and live events", "Usually watched from across a room"],
+  "Charger": ["Gives power to a device", "Often plugs into a wall outlet"],
+  "Microphone": ["Picks up your voice", "Used for singing or speaking to a crowd"],
+  "Printer": ["Puts documents onto paper", "Often uses ink or toner"],
+  "Smartwatch": ["Worn on your wrist", "Can show messages and track steps"],
+  "Video Game Console": ["Connects to a TV or screen for gaming", "Uses controllers to play games"],
+  "Controller": ["Has buttons and joysticks", "Used to control a video game"],
+  "Monitor": ["A screen connected to a computer", "Shows windows, pictures, and videos"],
+  "Speaker": ["Plays sound out loud", "Can make music louder in a room"],
+  "Wi-Fi": ["Connects devices to the internet without a cable", "Often needs a router"],
+  "Bluetooth": ["Connects nearby devices wirelessly", "Often used with earbuds and speakers"],
+  "Robot": ["A machine that can do tasks", "Some are built to look or move like people"],
+  "Drone": ["A small flying machine controlled from a distance", "Often used to take aerial photos"],
+  "Remote Control": ["Lets you operate something from across the room", "Often used to change TV channels"],
+  "USB Drive": ["A small device for storing files", "Plugs into a computer port"],
+  "Webcam": ["A camera used for video calls", "Often sits on top of a computer screen"],
+  "Battery": ["Stores power for devices", "Can be rechargeable or disposable"],
+  "Flashlight": ["A handheld light for dark places", "Often uses batteries"],
+  "Touchscreen": ["You control it by tapping or swiping", "Found on phones and tablets"],
+  "Selfie Stick": ["Holds a phone away from your body", "Helps fit more people into a self-portrait"],
+  "Smart TV": ["Can connect to streaming apps", "Often connects to the internet"],
+  "Toothbrush": ["Used to clean teeth", "Usually kept near a bathroom sink"],
+  "Wallet": ["Holds cash and cards", "Often kept in a pocket or bag"],
+  "Spoon": ["Used to eat soup or cereal", "Has a small bowl-shaped end"],
+  "Suitcase": ["Used to pack clothes for a trip", "Often has wheels and a handle"],
+  "Telescope": ["Helps you see faraway objects in space", "Often used to look at the moon and stars"],
+  "Key": ["Can unlock a door", "Often carried on a key ring"],
+  "Umbrella": ["Opens above your head", "Helps keep you dry in the rain"],
+  "Balloon": ["Can float when filled with helium", "Often used at parties"],
+  "Candle": ["Has a wick that burns", "Often used on birthday cakes"],
+  "Magnet": ["Can attract certain metals", "Often sticks to a refrigerator"],
+  "Compass": ["Helps you find directions", "Its needle points north"],
+  "Dice": ["Usually has six sides", "Often rolled in board games"],
+  "Passport": ["Needed for many trips between countries", "Has your photo and personal details"],
+  "Water Bottle": ["Can be filled and carried around", "Helps you stay hydrated"],
+  "Scissors": ["Have two blades joined in the middle", "Used to cut paper"],
+  "Glue": ["Makes two things stick together", "Often used in art projects"],
+  "Tape": ["A sticky strip used to attach things", "Often kept on a dispenser"],
+  "Rope": ["A thick cord used for tying or climbing", "Can be pulled or knotted"],
+  "Ladder": ["Has steps or rungs to climb", "Helps you reach high places"],
+  "Hammer": ["Used to hit nails into wood", "Has a heavy head and a handle"],
+  "Screwdriver": ["Used to turn screws", "Can have a flat or cross-shaped tip"],
+  "Board Game": ["Played on a surface with pieces", "Often involves turns, rules, and a winner"],
+  "Playing Cards": ["A deck usually has four suits", "Used for games like poker and Go Fish"],
+  "Puzzle": ["You fit pieces together to make a picture", "Can be tricky to finish"],
+  "Rubik's Cube": ["A colorful cube with twistable sides", "The goal is to make each side one color"],
+  "Alarm Clock": ["Makes a sound to wake you up", "Can be set for a certain time"],
+  "Calendar": ["Shows days, weeks, and months", "Helps you keep track of dates"],
+  "Lunchbox": ["Carries food to school or work", "Often holds a sandwich and a snack"],
+  "Helmet": ["Protects your head", "Often worn when biking or skating"],
+  "Soccer Ball": ["Usually black and white or brightly patterned", "Kicked around a field during a match"],
+  "Yo-Yo": ["A toy that moves up and down on a string", "Can do tricks when it spins"],
+  "Kite": ["Flies when the wind catches it", "Usually has a long tail and a string"],
+  "Dragon": ["A legendary creature that may breathe fire", "Often shown with wings and scales"],
+  "Wizard": ["A magic user often shown with a staff", "May wear a long robe and pointed hat"],
+  "Unicorn": ["A horse-like creature with one horn", "Often shown with a rainbow-colored mane"],
+  "Vampire": ["A creature from stories that avoids sunlight", "Often shown with fangs and a cape"],
+  "Werewolf": ["A person who changes into a wolf-like creature", "Often transforms during a full moon"],
+  "Mermaid": ["A person from the waist up with a fish tail", "Often lives under the sea in stories"],
+  "Fairy": ["A tiny magical being often shown with wings", "Sometimes grants wishes in stories"],
+  "Goblin": ["A small mischievous creature in fantasy stories", "Often lives in caves or underground"],
+  "Giant": ["A person much larger than normal", "Often appears in fairy tales"],
+  "Elf": ["A magical character often shown with pointed ears", "Appears in many fantasy stories"],
+  "Ghost": ["A spirit said to haunt places", "Often shown as a floating white figure"],
+  "Witch": ["A magical character often shown with a broom", "May wear a pointed hat in stories"],
+  "Knight": ["A warrior who often wears armor", "May carry a sword and shield"],
+  "Castle": ["A large fortified building", "Often has towers and a drawbridge"],
+  "Troll": ["A strange creature from folklore", "Often lives under bridges in stories"],
+  "Phoenix": ["A magical bird that rises from ashes", "Often linked with fire and rebirth"],
+  "Zombie": ["A fictional creature that has come back from the dead", "Often shown walking slowly in groups"],
+  "Skeleton": ["A body made of bones", "Often used as a spooky decoration"],
+  "Princess": ["A royal girl or woman in a kingdom", "Often appears in fairy tales"],
+  "King": ["A male ruler of a kingdom", "Often wears a crown"],
+  "Queen": ["A female ruler or the king's royal partner", "Often shown wearing a crown"],
+  "Magic Wand": ["A small stick used to cast spells", "Often waved with a sparkle in stories"],
+  "Magic Potion": ["A special liquid with magical effects", "Often brewed in a bubbling cauldron"],
+  "Flying Carpet": ["A rug that can travel through the air", "Appears in magical adventure stories"],
+  "Haunted House": ["A building said to have spooky visitors", "Often has creaky floors and strange noises"],
+  "Magic Mirror": ["A mirror that can speak or show strange things", "Famous in a story about Snow White"],
+  "Flying Broom": ["A cleaning tool used for air travel in stories", "Often ridden by witches"],
+  "Treasure Chest": ["A box that holds valuable items", "Often buried or hidden by pirates"],
+  "Monster": ["A scary creature from stories or movies", "Often hides under beds in children's tales"],
+  "Fairy Tale": ["A story with magic and make-believe", "Often begins with 'Once upon a time'"],
+  "Rain": ["Water falls from clouds", "You may need a coat or umbrella outside"],
+  "Snow": ["Frozen flakes fall from clouds", "Can cover the ground in winter"],
+  "Hurricane": ["A huge storm that forms over warm ocean water", "Has very strong winds and heavy rain"],
+  "Fog": ["A cloud that sits close to the ground", "Makes it harder to see far ahead"],
+  "Hail": ["Small balls of ice fall from clouds", "Can make loud taps on a roof"],
+  "Hot Day": ["You may look for shade and cold drinks", "The temperature feels high outside"],
+  "Cold Day": ["You may wear a thick coat", "Your breath might look like a cloud outside"],
+  "Breeze": ["A light, gentle wind", "You can feel it on your face"],
+  "Clouds": ["White or gray shapes float across the sky", "Can bring rain or shade the sun"],
+  "Sunshine": ["Bright light comes from the sun", "Can make a day feel warm"],
+  "Drought": ["A long time with very little rain", "Can make rivers and fields dry up"],
+  "Frost": ["A thin layer of ice forms on surfaces", "Often appears on grass on cold mornings"],
+  "Wind": ["Moving air you can feel", "Can blow leaves and move tree branches"],
+  "Storm": ["Bad weather with strong wind or rain", "May make the sky dark"],
+  "Thunderstorm": ["A storm with lightning and loud rumbles", "Often brings heavy rain"],
+  "Drizzle": ["Very light rain", "You may feel tiny drops in the air"],
+  "Rainbow": ["A colorful arc can appear after rain", "Usually has several colors"],
+  "Lightning": ["A bright flash in the sky", "Often happens during a thunderstorm"],
+  "Sandstorm": ["Strong winds blow sand through the air", "Can make it hard to see in a desert"],
+  "Ice Storm": ["Freezing rain coats things with ice", "Can make roads and sidewalks slippery"],
+  "Snowfall": ["Snow is coming down from the sky", "Can cover cars and rooftops"],
+  "Cloudy Day": ["The sky is covered with clouds", "The sun may be hidden"],
+  "Sunny Day": ["The sky has little cloud cover", "A good day for sunglasses"],
+  "Windy Day": ["Trees and flags may move a lot", "You might have trouble keeping a hat on"],
+  "Rainy Day": ["Puddles may form on the ground", "You might hear drops hitting the window"],
+  "Snowy Day": ["The ground may be covered in white", "Good weather for sledding"],
+  "Heatwave": ["Several days of unusually high temperatures", "People are warned to stay cool and drink water"],
+  "Blizzard": ["A powerful snowstorm with strong winds", "Can make travel very difficult"],
+  "Thunder": ["A loud rumbling sound during a storm", "Happens when lightning flashes"],
+  "Octopus": ["Has eight arms with suckers", "Can squeeze through very small spaces"],
+  "Jellyfish": ["Has a soft body and trailing tentacles", "Some kinds can sting swimmers"],
+  "Sea Turtle": ["A turtle that swims in the ocean", "Females often lay eggs on sandy beaches"],
+  "Starfish": ["Often has five arms", "Moves slowly along the ocean floor"],
+  "Seahorse": ["A tiny sea animal shaped like a horse", "The male carries the babies"],
+  "Crab": ["Walks sideways and has claws", "Has a hard shell"],
+  "Lobster": ["A sea animal with large claws", "Often served as seafood"],
+  "Coral Reef": ["A colorful underwater home for many animals", "Built by tiny animals over a long time"],
+  "Stingray": ["A flat sea animal with wide fins", "Has a long tail that may have a sharp barb"],
+  "Clownfish": ["An orange fish with white stripes", "Lives among sea anemones"],
+  "Seal": ["A sea mammal that rests on rocks or beaches", "Uses flippers to swim"],
+  "Walrus": ["Has long tusks and whiskers", "Lives in cold northern waters"],
+  "Squid": ["Has a soft body and long arms", "Can release a cloud of ink"],
+  "Sea Lion": ["Can use its flippers to move on land", "Often makes loud barking sounds"],
+  "Orca": ["Also called a killer whale", "Has a black-and-white body"],
+  "Pufferfish": ["Can puff up when threatened", "Some kinds contain a dangerous toxin"],
+  "Swordfish": ["Has a long pointed bill", "A fast fish found in the open ocean"],
+  "Eel": ["Has a long snake-like body", "Looks like a fish without obvious fins"],
+  "Shrimp": ["A small sea animal often eaten as food", "Has a curved body and many legs"],
+  "Oyster": ["Lives inside a rough shell", "Some can make pearls"],
+  "Clam": ["Lives inside two hard shells", "Often buried in sand or mud"],
+  "Sea Urchin": ["A round sea animal covered in spines", "Moves slowly along the ocean floor"],
+  "Manatee": ["A gentle plant-eating sea mammal", "Often called a sea cow"],
+  "Narwhal": ["An Arctic whale with a long spiral tusk", "Sometimes called the unicorn of the sea"],
+  "Hermit Crab": ["Uses an empty shell as a home", "Moves into a bigger shell as it grows"],
+  "Seaweed": ["A plant-like organism that grows in the ocean", "Can wash up along the beach"],
+  "Seagull": ["A bird often seen near beaches", "May swoop down to grab food"],
+  "Hoodie": ["A sweatshirt with a hood", "Often has a front pocket"],
+  "Sneakers": ["Comfortable shoes for walking or sports", "Usually have rubber soles"],
+  "Jeans": ["Usually made from denim", "Often have pockets and belt loops"],
+  "Jacket": ["Worn over a shirt for warmth", "Usually opens down the front"],
+  "Hat": ["Worn on your head", "Can help block the sun"],
+  "Socks": ["Worn inside shoes", "Usually cover your feet"],
+  "Gloves": ["Cover your hands and fingers", "Useful in cold weather"],
+  "Scarf": ["Worn around your neck", "Can keep you warm in winter"],
+  "Shorts": ["Cover the upper legs", "Often worn in warm weather"],
+  "Suit": ["A matching formal outfit", "Often worn with a dress shirt and tie"],
+  "Dress": ["A one-piece outfit", "Often worn to parties or special events"],
+  "Sunglasses": ["Have dark lenses", "Help protect your eyes from bright sunlight"],
+  "Sweater": ["A knitted top for cooler weather", "Often worn over a shirt"],
+  "Boots": ["Shoes that cover the ankles or higher", "Useful in rain, snow, or rough ground"],
+  "T-Shirt": ["A casual top with short sleeves", "Often has a printed design"],
+  "Pants": ["Cover both legs separately", "Usually held up with a belt or waistband"],
+  "Skirt": ["Hangs from the waist", "Can be short or long"],
+  "Coat": ["A warm outer layer", "Often worn over other clothes in winter"],
+  "Raincoat": ["Made to keep water off your clothes", "Useful on wet days"],
+  "Vest": ["A sleeveless piece of clothing", "Often worn over a shirt"],
+  "Tie": ["Worn around the neck with formal clothes", "Often hangs down the front of a shirt"],
+  "Belt": ["Goes around your waist", "Can help keep pants in place"],
+  "Watch": ["Worn on your wrist", "Tells you the time"],
+  "Bracelet": ["A piece of jewelry worn on the wrist", "Can be made of beads or metal"],
+  "Necklace": ["A piece of jewelry worn around the neck", "May have a pendant"],
+  "Ring": ["A small piece of jewelry worn on a finger", "Often given as a sign of love"],
+  "Cap": ["A type of hat with a brim", "Often has a curved front"],
+  "Beanie": ["A soft knitted hat", "Often worn in cold weather"],
+  "Sandals": ["Open shoes that show parts of your feet", "Often worn in warm weather"],
+  "Pajamas": ["Clothes worn for sleeping", "Often come as a matching top and bottoms"],
+  "Refrigerator": ["Keeps food cold", "Usually found in a kitchen"],
+  "Sofa": ["A long seat for several people", "Often found in a living room"],
+  "Bed": ["A place to sleep", "Usually has a mattress and pillows"],
+  "Lamp": ["Gives light in a room", "Often sits on a table or desk"],
+  "Mirror": ["Shows your reflection", "Often hung in a bathroom or bedroom"],
+  "Toaster": ["Makes bread crisp and brown", "Often used at breakfast"],
+  "Microwave": ["Heats food quickly", "Often has a spinning plate inside"],
+  "Vacuum": ["Cleans floors by sucking up dirt", "Often makes a loud humming sound"],
+  "Clock": ["Shows the time", "Can hang on a wall or sit on a table"],
+  "Pillow": ["Soft and placed under your head", "Usually found on a bed"],
+  "Blanket": ["Covers you to keep you warm", "Often used on a bed or couch"],
+  "Shower": ["Water sprays down from above", "Used to wash your body"],
+  "Door": ["Opens and closes to enter a room", "Often has a handle or knob"],
+  "Window": ["Lets light into a room", "You can look outside through it"],
+  "Bookshelf": ["Has shelves for books", "Often stands against a wall"],
+  "Dining Table": ["People sit around it to eat", "Often has chairs placed beside it"],
+  "Chair": ["Has a seat and usually a back", "Used for sitting"],
+  "Stove": ["Used to cook food in pots and pans", "Has burners on top"],
+  "Oven": ["Bakes food using heat", "Often used for cookies and cakes"],
+  "Washing Machine": ["Cleans dirty clothes with water", "Usually found in a laundry room"],
+  "Dryer": ["Uses warm air to dry clothes", "Often used after a wash"],
+  "Fan": ["Moves air around a room", "Can help you cool down"],
+  "Air Conditioner": ["Cools the air inside a building", "Often used during hot weather"],
+  "Curtains": ["Hang over windows", "Can block sunlight and give privacy"],
+  "Rug": ["A piece of fabric placed on the floor", "Can make a room feel softer"],
+  "Trash Can": ["Holds things you want to throw away", "Usually has a lid or open top"],
+  "Broom": ["Used to sweep dirt from the floor", "Has a long handle and bristles"],
+  "Towel": ["Used to dry yourself", "Often hangs near a shower or sink"],
+  "Beach": ["A place where sand meets the water", "People visit to swim and relax"],
+  "Airport": ["A place where planes take off and land", "Travelers check in before a flight"],
+  "Hospital": ["A place where sick or injured people get care", "Doctors and nurses work here"],
+  "Shopping Mall": ["A building with many stores", "Often has a food court"],
+  "Museum": ["A place to see objects from history or art", "Often has exhibits behind glass"],
+  "Zoo": ["A place where people can see many animals", "Often has habitats and feeding times"],
+  "Stadium": ["A large place for watching sports", "Often has rows of seats around a field"],
+  "Restaurant": ["A place where people order meals", "A server may bring food to your table"],
+  "Amusement Park": ["A place with rides and attractions", "Often has roller coasters"],
+  "Hotel": ["A place travelers pay to stay", "Guests usually get a room key"],
+  "Farm": ["A place where crops or animals are raised", "Often has barns and fields"],
+  "Aquarium": ["A place to see fish and sea animals", "Many exhibits have large glass tanks"],
+  "Movie Theater": ["A place to watch films on a big screen", "People often buy popcorn here"],
+  "Park": ["An outdoor place with grass and paths", "Often has playgrounds or picnic areas"],
+  "Swimming Pool": ["A place filled with water for swimming", "People often wear swimsuits here"],
+  "Water Park": ["A place with water slides and splash areas", "People visit to cool off in summer"],
+  "Bowling Alley": ["A place with lanes and pins", "People rent special shoes here"],
+  "Skate Park": ["A place with ramps and rails for boards", "People practice tricks here"],
+  "Concert": ["A live music performance", "The audience watches musicians on a stage"],
+  "Church": ["A place where Christians gather to worship", "Often has rows of seats and a pulpit"],
+  "Desert": ["A very dry place with little rain", "Can have sand dunes and extreme temperatures"],
+  "Mountain": ["A very high area of land", "People may hike or climb to its peak"],
+  "Forest": ["A large area covered with trees", "Many wild animals live here"],
+  "Island": ["Land with water all around it", "You may need a boat or plane to reach one"],
+  "Cave": ["A hollow space in rock", "Can be dark and deep underground"],
+  "Supermarket": ["A large store for groceries", "You push a cart through its aisles"],
+  "Doctor": ["Checks people when they are sick", "Can prescribe medicine"],
+  "Police Officer": ["Helps enforce the law", "May respond to emergencies"],
+  "Firefighter": ["Puts out fires and rescues people", "Often rides in a red truck"],
+  "Chef": ["Prepares meals in a kitchen", "May run a restaurant kitchen"],
+  "Pilot": ["Flies an aircraft", "Works in a cockpit"],
+  "Athlete": ["Trains and competes in sports", "May represent a team or country"],
+  "Dentist": ["Looks after people's teeth", "May clean teeth and fill cavities"],
+  "Photographer": ["Takes pictures for work", "Uses cameras and lenses"],
+  "Mechanic": ["Repairs cars and other machines", "Often works with tools in a garage"],
+  "Lawyer": ["Gives legal advice", "May speak for someone in court"],
+  "Astronaut": ["Travels into space", "May live and work on a space station"],
+  "Veterinarian": ["Treats sick or injured animals", "Often called an animal doctor"],
+  "Nurse": ["Cares for patients", "Often works alongside doctors"],
+  "Surgeon": ["Performs operations", "Uses special tools in an operating room"],
+  "Electrician": ["Works with wiring and electrical systems", "May install lights and outlets"],
+  "Plumber": ["Fixes pipes and drains", "Can repair a leaking sink"],
+  "Carpenter": ["Builds things from wood", "Uses tools to cut and join boards"],
+  "Farmer": ["Grows crops or raises animals", "Often works outdoors on fields"],
+  "Baker": ["Makes bread and pastries", "Often starts work early in the morning"],
+  "Barber": ["Cuts and styles hair", "Often works in a shop with barber chairs"],
+  "Actor": ["Plays a character in a show or film", "Performs lines in front of a camera or audience"],
+  "Singer": ["Uses their voice to perform music", "May perform with a band or alone"],
+  "Artist": ["Creates paintings or other artwork", "May work with paint, clay, or pencils"],
+  "Builder": ["Helps construct houses and buildings", "Often works with tools and materials"],
+  "Bus Driver": ["Drives a vehicle that carries many passengers", "May follow a regular route and stops"],
+  "Mail Carrier": ["Brings letters and packages to homes", "Often walks or drives along a delivery route"],
+  "Lifeguard": ["Watches swimmers to keep them safe", "May sit near a pool or beach"],
+  "Football Coach": ["Trains a team and plans plays", "Often stands on the sidelines during games"],
+  "Guitar": ["Usually has strings that you pluck or strum", "Often used in rock and pop songs"],
+  "Piano": ["Has black and white keys", "Can play melody and chords at once"],
+  "Drums": ["You hit them to make a beat", "Often keep the rhythm in a band"],
+  "Violin": ["A small string instrument played with a bow", "Often heard in orchestras"],
+  "Flute": ["A wind instrument you blow across", "Often made of shiny metal"],
+  "Trumpet": ["A brass instrument with three valves", "Makes a bright, loud sound"],
+  "DJ": ["Mixes songs for a crowd", "Often performs behind turntables"],
+  "Rap": ["Music built around rhythmic spoken lyrics", "Often features rhymes and a strong beat"],
+  "Rock Music": ["Often features electric guitars and drums", "Can have a loud, energetic sound"],
+  "Jazz": ["Often features improvisation", "Common instruments include saxophone and trumpet"],
+  "Pop Music": ["Made to appeal to a wide audience", "Often has catchy choruses"],
+  "Hip-Hop": ["Includes rapping and beat-making", "Also includes DJing and dance culture"],
+  "Country Music": ["Often features guitars and stories", "Common themes include small towns and relationships"],
+  "Cello": ["A large string instrument played sitting down", "Held between the knees"],
+  "Harp": ["Has many strings that are plucked", "Often shown as a tall triangular instrument"],
+  "Ukulele": ["A small four-string instrument", "Often associated with Hawaiian music"],
+  "Tambourine": ["A small frame instrument with jingling metal discs", "Often shaken or tapped to keep rhythm"],
+  "Banjo": ["A string instrument with a round body", "Often heard in bluegrass music"],
+  "Harmonica": ["A small instrument you blow and draw air through", "Often used in blues music"],
+  "Choir": ["A group of people singing together", "Often performs in a church or concert hall"],
+  "Music Video": ["A short film made to go with a song", "Often shows a singer performing"],
+  "Album": ["A collection of songs released together", "Can be listened to from beginning to end"],
+  "Playlist": ["A list of songs chosen to play", "Can be made for a mood or activity"],
+  "Music Festival": ["An event with many live music performances", "Often takes place outdoors over several days"],
+  "Karaoke": ["You sing along to music with the words on a screen", "Often done with a microphone"],
+  "Ocean": ["A huge body of salt water", "Covers most of Earth's surface"],
+  "Volcano": ["Can erupt with lava and ash", "Often shaped like a mountain"],
+  "Waterfall": ["Water drops over a steep edge", "Often found in rivers"],
+  "River": ["A long flow of water across land", "Usually empties into a lake or ocean"],
+  "Sunset": ["Happens as the sun goes below the horizon", "The sky can turn orange and pink"],
+  "Tornado": ["A spinning column of air", "Can form a funnel shape under a storm cloud"],
+  "Earthquake": ["The ground suddenly shakes", "Can happen when rocks move underground"],
+  "Jungle": ["A thick tropical forest", "Often hot, wet, and full of wildlife"],
+  "Rainforest": ["A forest that gets lots of rain", "Has many kinds of plants and animals"],
+  "Iceberg": ["A huge piece of ice floating in the sea", "Most of it is hidden underwater"],
+  "Comet": ["An icy object that travels around the sun", "Can grow a bright tail near the sun"],
+  "Meteor": ["A streak of light in the night sky", "Often called a shooting star"],
+  "Galaxy": ["A huge group of stars, gas, and dust", "Our solar system is inside one"],
+  "Planet": ["A large round object that orbits a star", "Earth is one example"],
+  "Moon": ["Orbits a planet", "Earth's looks different throughout the month"],
+  "Sun": ["The star at the center of our solar system", "Gives Earth light and warmth"],
+  "Star": ["A giant ball of hot gas in space", "The sun is the closest one to Earth"],
+  "Eclipse": ["Happens when one space object blocks another", "Can make daylight briefly become dim"],
+  "Lake": ["A body of water surrounded by land", "Can be used for fishing and boating"],
+  "Pond": ["A small body of still water", "Often found in parks and gardens"],
+  "Flower": ["Often has colorful petals", "Bees visit it to collect nectar"],
+  "Tree": ["Has a trunk, branches, and leaves", "Can provide shade and fruit"],
+  "Taylor Swift": ["Known for writing songs about relationships", "Released albums called 1989 and Midnights"],
+  "MrBeast": ["Famous for huge online challenges and giveaways", "Runs a very popular YouTube channel"],
+  "Dwayne Johnson": ["Also known as The Rock", "Was a professional wrestler before many movie roles"],
+  "Tom Holland": ["Played Spider-Man in several Marvel movies", "An actor from England"],
+  "Zendaya": ["Stars in Euphoria and the Spider-Man films", "Started her career on Disney Channel"],
+  "Ariana Grande": ["Known for a powerful high singing voice", "Sang songs like Thank U, Next"],
+  "Justin Bieber": ["Became famous as a teen with Baby", "A Canadian pop singer"],
+  "Beyonce": ["Was part of Destiny's Child", "Released the album Lemonade"],
+  "Drake": ["A rapper and singer from Toronto", "Released songs like God's Plan"],
+  "Rihanna": ["Sang Umbrella and Diamonds", "Also created a beauty brand"],
+  "Kevin Hart": ["A comedian known for energetic stand-up", "Appeared in Jumanji movies"],
+  "Ryan Reynolds": ["Played the superhero Deadpool", "Known for his sarcastic comedy"],
+  "Tom Cruise": ["Stars in the Mission: Impossible movies", "Known for doing many of his own stunts"],
+  "Will Smith": ["Starred in The Fresh Prince of Bel-Air", "Appeared in Men in Black"],
+  "Leonardo DiCaprio": ["Starred in Titanic", "Won an Oscar for The Revenant"],
+  "Selena Gomez": ["Starred in Wizards of Waverly Place", "Sang Lose You to Love Me"],
+  "Billie Eilish": ["Known for the song Bad Guy", "Often recognized for her unique music videos"],
+  "Bruno Mars": ["Sang Uptown Funk", "Known for energetic live performances"],
+  "Ed Sheeran": ["Sang Shape of You", "Often performs with a guitar"],
+  "Snoop Dogg": ["A rapper known for a laid-back style", "Has appeared in many TV shows and ads"],
+  "LeBron James": ["A famous basketball player", "Often called King James"],
+  "Stephen Curry": ["Known for making long three-point shots", "A star guard for the Golden State Warriors"],
+  "Cristiano Ronaldo": ["A famous footballer from Portugal", "Known for his goal celebrations"],
+  "Lionel Messi": ["A football star from Argentina", "Won the 2022 World Cup with his country"],
+  "Michael Jordan": ["Wore number 23 for the Chicago Bulls", "Known for winning six NBA titles"],
+  "Serena Williams": ["Won many major tennis titles", "Known for powerful serves"],
+  "Patrick Mahomes": ["A star quarterback for the Kansas City Chiefs", "Known for unusual throws"],
+  "Tom Brady": ["Won seven Super Bowls", "A famous former NFL quarterback"],
+  "Gordon Ramsay": ["A chef known for fiery TV moments", "Hosted Hell's Kitchen"],
+  "Jack Black": ["Starred in School of Rock", "Voiced Bowser in The Super Mario Bros. Movie"],
+  "Nike": ["Its logo is called the swoosh", "Makes popular athletic shoes and clothing"],
+  "Adidas": ["Known for its three-stripe design", "Makes sports shoes and clothing"],
+  "Apple": ["Makes the iPhone", "Its logo is a fruit with a bite taken out"],
+  "Samsung": ["Makes Galaxy phones", "A major electronics company from South Korea"],
+  "Google": ["Known for its search engine", "Also makes Android and YouTube products"],
+  "Microsoft": ["Makes Windows and Xbox", "Founded by Bill Gates and Paul Allen"],
+  "Amazon": ["Started as an online bookstore", "Known for fast delivery and a large shopping site"],
+  "McDonald's": ["Known for golden arches", "Sells Big Macs and fries"],
+  "Coca-Cola": ["A famous fizzy drink brand", "Its logo is written in flowing red letters"],
+  "Pepsi": ["A cola brand with a red, white, and blue logo", "Often compared with Coca-Cola"],
+  "Lego": ["Makes colorful interlocking plastic bricks", "You can build almost anything with its pieces"],
+  "Disney": ["Created Mickey Mouse", "Known for animated movies and theme parks"],
+  "Nintendo": ["Makes the Switch console", "Created Mario and Zelda"],
+  "Tesla": ["Makes electric cars", "Its logo is a stylized letter T"],
+  "Puma": ["Its logo shows a jumping big cat", "Makes athletic shoes and clothing"],
+  "Jordan": ["A shoe brand linked to Michael Jordan", "Its logo shows a person jumping with a ball"],
+  "Gucci": ["A luxury fashion brand from Italy", "Known for its double-G logo"],
+  "Sony": ["Makes PlayStation consoles", "Also makes cameras and televisions"],
+  "PlayStation": ["A video game console brand", "Its controllers have triangle, circle, cross, and square buttons"],
+  "Xbox": ["A video game console brand from Microsoft", "Its logo is a green X"],
+  "Toyota": ["A car company that makes the Corolla", "Its logo has three overlapping ovals"],
+  "Honda": ["Makes cars and motorcycles", "Known for the Civic"],
+  "BMW": ["A German car brand", "Its logo is a blue-and-white circle"],
+  "Mercedes-Benz": ["Its logo is a three-pointed star", "Known for luxury cars"],
+  "Ford": ["An American car company", "Its logo is written in a blue oval"],
+  "Ferrari": ["A sports car brand with a prancing horse logo", "Its cars are often bright red"],
+  "Walmart": ["A large store known for low prices", "Its logo has a yellow spark"],
+  "Target": ["Its logo looks like a red bullseye", "A large store with a red-and-white design"],
+  "Netflix": ["A streaming service with a red N", "Known for shows and movies you can watch at home"],
+  "YouTube": ["A website for watching and sharing videos", "Its logo has a play button"],
+  "Car": ["Usually has four wheels", "Used to travel on roads"],
+  "Sports Car": ["Built for speed and performance", "Often low to the ground with a sleek shape"],
+  "Truck": ["Often used to carry heavy loads", "Usually larger than a regular car"],
+  "Pickup Truck": ["Has an open cargo bed at the back", "Often used to carry tools or equipment"],
+  "Motorcycle": ["A motor vehicle with two wheels", "Riders usually wear helmets"],
+  "Bicycle": ["Has two wheels and pedals", "Moves when you pedal"],
+  "Helicopter": ["Can take off and land vertically", "Has large spinning blades above it"],
+  "Airplane": ["Flies through the sky with wings", "Often used for long-distance travel"],
+  "Submarine": ["Travels underwater", "Often has a periscope"],
+  "Tractor": ["A powerful farm vehicle", "Often pulls equipment through fields"],
+  "Ambulance": ["Takes sick or injured people to hospital", "Often has flashing lights and a siren"],
+  "Fire Truck": ["Carries firefighters and equipment", "Often has a ladder and hose"],
+  "Police Car": ["Used by officers on patrol", "Often has flashing lights and a siren"],
+  "Train": ["Moves along railway tracks", "Can pull many passenger cars"],
+  "Boat": ["Travels on water", "Can be powered by an engine or oars"],
+  "Race Car": ["Built to compete on a track", "Often has sponsor logos and a number"],
+  "Taxi": ["A car you pay to take you somewhere", "Often has a sign on its roof"],
+  "Limousine": ["A very long luxury car", "Often hired for special events"],
+  "Van": ["A vehicle with lots of room inside", "Often used to carry people or cargo"],
+  "Jet": ["A fast aircraft powered by jet engines", "Often used for long flights"],
+  "Hot Air Balloon": ["Floats using heated air", "Has a basket hanging underneath"],
+  "Yacht": ["A large boat used for pleasure trips", "Can have cabins and a deck"],
+  "Sailboat": ["Uses wind to move across water", "Has a tall mast and sails"],
+  "Jet Ski": ["A small motor vehicle ridden on water", "You steer it while sitting or standing"],
+  "Go-Kart": ["A small low racing vehicle", "Often driven around a short track"],
+  "Dirt Bike": ["A motorcycle made for rough trails", "Often has knobby tires and high suspension"],
+  "Dump Truck": ["Carries loose materials like sand or gravel", "Its back can lift to unload a pile"],
+  "RV": ["A vehicle made for road trips and camping", "Often has a bed and small kitchen inside"],
+  "Scooter": ["A small two-wheeled ride", "Some versions have a motor and some use a kick"],
+  "Spider-Man": ["Can climb walls and shoot webs", "His real name is Peter Parker"],
+  "Iron Man": ["A hero who wears a high-tech suit", "His real name is Tony Stark"],
+  "Hulk": ["A huge green superhero", "Gets stronger when he gets angry"],
+  "Thor": ["A superhero associated with thunder", "Carries a magical hammer"],
+  "Captain America": ["Carries a star-covered shield", "His first name is Steve"],
+  "Black Panther": ["A hero who protects Wakanda", "Wears a suit inspired by a big cat"],
+  "Black Widow": ["A highly trained spy and fighter", "A former member of the Avengers"],
+  "Doctor Strange": ["Uses magic and mystical spells", "Was once a surgeon"],
+  "Loki": ["Thor's adopted brother", "Known as the God of Mischief"],
+  "Thanos": ["A powerful villain seeking the Infinity Stones", "Wears a golden glove in the movies"],
+  "Ant-Man": ["Can shrink to a tiny size", "Uses a special suit"],
+  "Hawkeye": ["A hero famous for archery", "Uses a bow and arrows"],
+  "Captain Marvel": ["A hero with powerful energy blasts", "Also known as Carol Danvers"],
+  "Wolverine": ["Has claws that come out of his hands", "Can heal from injuries very quickly"],
+  "Deadpool": ["A wisecracking hero in a red suit", "Often breaks the fourth wall"],
+  "Venom": ["A dark alien symbiote", "Has a huge mouth and a long tongue"],
+  "Groot": ["Looks like a walking tree", "Often says only a few repeated words"],
+  "Rocket Raccoon": ["A clever talking animal-like hero", "Builds weapons and gadgets"],
+  "Star-Lord": ["Leads the Guardians of the Galaxy", "Often listens to music on headphones"],
+  "Gamora": ["A green-skinned skilled fighter", "Known as one of the deadliest women in the galaxy"],
+  "The Avengers": ["A team of Marvel superheroes", "Includes Iron Man, Thor, and Captain America"],
+  "The Guardians of the Galaxy": ["A space-faring team of unlikely heroes", "Includes a talking raccoon and a tree-like character"],
+  "Nick Fury": ["A leader who brings heroes together", "Often seen wearing an eye patch"],
+  "Falcon": ["A hero who flies with mechanical wings", "Often fights alongside Captain America"],
+  "Ultron": ["A robot villain created by Tony Stark and Bruce Banner", "Wants to wipe out humanity"],
+  "Green Goblin": ["A Spider-Man villain who rides a glider", "Often throws pumpkin-shaped bombs"],
+  "Doctor Octopus": ["A villain with four mechanical arms", "Often called Doc Ock"],
+  "Wanda": ["A hero with powerful chaos magic", "Also known as the Scarlet Witch"],
+  "Vision": ["An android with a special stone in his forehead", "Was created with help from Tony Stark"],
+  "Shang-Chi": ["A hero skilled in martial arts", "His story features ten powerful rings"],
+  "Toy Story": ["Toys come to life when people are not around", "Features Woody and Buzz Lightyear"],
+  "Shrek": ["A green ogre lives in a swamp", "His best friend is a talking donkey"],
+  "Frozen": ["A princess has ice powers", "Features the song Let It Go"],
+  "Finding Nemo": ["A clownfish father searches for his son", "A forgetful blue fish helps on the journey"],
+  "The Lion King": ["A young lion is meant to become king", "Features Simba and the song Hakuna Matata"],
+  "Cars": ["The characters are talking vehicles", "A race car named Lightning McQueen is the star"],
+  "Home Alone": ["A kid is accidentally left behind during a trip", "He sets traps to stop two burglars"],
+  "Spider-Man": ["A teenager gets spider-like powers", "He swings between city buildings"],
+  "Batman": ["A hero protects Gotham City", "Uses gadgets and a bat symbol"],
+  "Superman": ["A hero comes from the planet Krypton", "Can fly and has super strength"],
+  "Harry Potter": ["A young wizard attends Hogwarts", "His lightning-shaped scar is famous"],
+  "Star Wars": ["A space saga with Jedi and Sith", "Features lightsabers and the Force"],
+  "Jurassic Park": ["A theme park brings dinosaurs back", "Things go wrong when the creatures escape"],
+  "The Avengers": ["A group of heroes team up to save the world", "Includes Iron Man and Captain America"],
+  "Minions": ["Small yellow helpers speak a funny language", "They often wear blue overalls"],
+  "Despicable Me": ["A villain adopts three girls", "Features little yellow helpers"],
+  "Moana": ["A young islander sails across the ocean", "She travels with a demigod named Maui"],
+  "Aladdin": ["A young man finds a magic lamp", "A genie grants wishes"],
+  "Coco": ["A boy visits the Land of the Dead", "The story is connected to music and family"],
+  "The Incredibles": ["A family has superpowers", "They try to live normal lives while being heroes"],
+  "Jumanji": ["A mysterious game brings danger into the real world", "Players face wild animals and challenges"],
+  "Titanic": ["A romance takes place on a famous ocean liner", "The ship hits an iceberg"],
+  "Avatar": ["A human visits the moon Pandora", "The Na'vi are blue and live close to nature"],
+  "The Lego Movie": ["A toy construction figure is mistaken for a hero", "Everything is awesome in its theme song"],
+  "Kung Fu Panda": ["A clumsy panda learns martial arts", "The main character is named Po"],
+  "The Little Mermaid": ["A mermaid dreams of living on land", "She makes a deal with a sea witch"],
+  "Willy Wonka": ["A candy maker owns a magical chocolate factory", "Golden tickets let children visit"],
+  "The Grinch": ["A grumpy green character dislikes a holiday", "He tries to steal Christmas"],
+  "Sonic the Hedgehog": ["A very fast blue hedgehog", "Often collects golden rings"],
+  "The Mario Movie": ["A plumber travels to a colorful kingdom", "Features Mario, Luigi, and Bowser"],
+  "Guitar": ["Usually has strings that you pluck or strum", "Often used in rock and pop songs"],
+  "Piano": ["Has black and white keys", "Can play melody and chords at once"],
+  "Drums": ["You hit them to make a beat", "Often keep the rhythm in a band"],
+  "Mountain": ["A very high area of land", "People may hike or climb to its peak"],
+  "Ocean": ["A huge body of salt water", "Covers most of Earth's surface"],
+  "Tiger": ["Has dark stripes across its orange coat", "A powerful big cat that hunts alone"],
+  "Minecraft Dungeons": ["A dungeon-crawling game set in the blocky Minecraft world", "Players team up to fight monsters and find better gear"],
+  "School": ["Students go here to learn different subjects", "The day is usually split into classes and breaks"],
+  "Dancer": ["Performs movement to music", "May practice routines for a show or competition"],
+  "Skateboard": ["A short board with four wheels", "People ride it and practice tricks at skate parks"]
+};
+
+// Keep every category word covered. For any less-common entry without a custom pair,
+// use two real, category-relevant clues rather than letter counts or first letters.
+const CATEGORY_HINTS = {
+  "Animals": ["This animal has its own way of moving, eating, and finding shelter", "You might learn about it in a wildlife documentary"],
+  "Food": ["This is something people eat or drink", "You might find it on a restaurant menu or in a kitchen"],
+  "Sports": ["This activity takes practice and physical skill", "People compete in it by following a set of rules"],
+  "Movies": ["This is a movie people may watch at home or in a theater", "It has characters and a story told on screen"],
+  "Marvel": ["This character belongs to the Marvel universe", "You may have seen this character in a superhero movie or comic"],
+  "Video Games": ["This is a video game or game series", "Players control characters or objects on a screen"],
+  "Countries": ["This is a country with its own government and flag", "It has its own places, people, and traditions"],
+  "School": ["This is connected to learning or school life", "Students and teachers may use or talk about it during the school day"],
+  "Technology": ["This is a device or technology people use", "It helps people communicate, work, learn, or have fun"],
+  "Celebrities": ["This is a well-known public figure", "People may recognize them from music, movies, sports, or online"],
+  "Brands": ["This is a well-known company or brand", "You may recognize its logo on products or advertisements"],
+  "Vehicles": ["This is a type of vehicle", "It is used to carry people or things from place to place"],
+  "Places": ["This is a place people can visit", "People go there for a particular activity or reason"],
+  "Jobs": ["This is a type of job", "Someone does this work as a profession"],
+  "Music": ["This is connected to making, playing, or enjoying music", "You might hear it in a song, band, or live performance"],
+  "Nature": ["This is part of the natural world", "You might see or learn about it outdoors or in science class"],
+  "Clothing": ["This is something people wear", "It can be chosen for comfort, weather, or style"],
+  "Household": ["This is something commonly found in a home", "It helps with everyday tasks or makes a room useful"],
+  "Fantasy": ["This belongs in a magical or make-believe story", "You might find it in a fairy tale, fantasy book, or movie"],
+  "Weather": ["This describes a kind of weather or sky condition", "It can affect what people wear or do outside"],
+  "Ocean": ["This is connected to the sea", "It can be found in or around salt water"],
+  "Random": ["This is an everyday object people may use", "You might find one at home, at school, or while traveling"]
+};
+
+function getHintOptions(word, category) {
+  const hints = WORD_HINTS[word];
+  if (hints && hints.length === 2) return hints;
+  return CATEGORY_HINTS[category] || ["This is something people may recognize", "You might come across it in everyday life"];
+}
+
+function startGame() {
+  clearError();
+  if (state.players.length < 3) {
+    showError("Add at least 3 players before starting.");
+    return;
+  }
+  const imposterCount = Number($("imposterCount").value);
+  if (imposterCount >= state.players.length) {
+    showError("You need more players than imposters.");
+    return;
+  }
+  if (!state.selected.size) {
+    showError("Select at least one category.");
+    return;
+  }
+
+  const available = [];
+  for (const category of state.selected) {
+    const words = category === "Custom Words" ? state.custom : WORDS[category];
+    if (words) words.forEach(word => available.push({word,category}));
+  }
+  if (!available.length) {
+    showError("Your selected categories don't have any words. Add custom words or select another category.");
+    return;
+  }
+
+  const chosen = available[Math.floor(Math.random()*available.length)];
+  state.word = chosen.word;
+  state.category = chosen.category;
+  const hintOptions = getHintOptions(state.word, state.category);
+  state.hint = hintOptions[Math.floor(Math.random() * hintOptions.length)];
+  state.order = shuffle(state.players);
+  state.imposters = new Set(shuffle(state.players).slice(0,imposterCount));
+  state.revealIndex = 0;
+  showReveal();
+}
+function showReveal() {
+  const player = state.order[state.revealIndex];
+  $("revealPlayer").textContent = player;
+  $("roleText").textContent = "?";
+  $("roleText").className = "role";
+  $("roleInfo").textContent = "";
+  $("secretWord").textContent = "";
+  $("revealButton").style.display = "block";
+  $("nextPlayer").style.display = "none";
+  $("roleCard").style.display = "none";
+  showScreen("reveal");
+}
+function revealRole() {
+  const player = state.order[state.revealIndex];
+  const imposter = state.imposters.has(player);
+  $("roleCard").style.display = "block";
+  $("roleText").textContent = imposter ? "IMPOSTER" : "NOT THE IMPOSTER";
+  $("roleText").className = "role " + (imposter ? "imposter" : "civilian");
+  $("roleInfo").textContent = imposter
+    ? ($("hintSetting").value === "yes" ? "Your hint: " + state.hint : "You have no word. Blend in!")
+    : "Your secret word is:";
+  $("secretWord").textContent = imposter ? "🤫" : state.word;
+  $("revealButton").style.display = "none";
+  $("nextPlayer").style.display = "block";
+}
+function nextReveal() {
+  state.revealIndex++;
+  if (state.revealIndex < state.order.length) showReveal();
+  else beginDiscussion();
+}
+
+function beginDiscussion() {
+  state.seconds = Number($("timerLength").value)*60;
+  updateTimer();
+  $("timerStatus").textContent = "Everyone has seen their role. Start discussing!";
+  showScreen("discussion");
+}
+function updateTimer() {
+  const m = Math.floor(state.seconds/60).toString().padStart(2,"0");
+  const s = (state.seconds%60).toString().padStart(2,"0");
+  $("timer").textContent = m + ":" + s;
+}
+function startTimer() {
+  if (state.timerId) return;
+  $("timerStatus").textContent = "Timer running...";
+  state.timerId = setInterval(() => {
+    state.seconds--;
+    updateTimer();
+    if (state.seconds <= 0) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+      $("timerStatus").textContent = "Time is up! Vote now.";
+    }
+  },1000);
+}
+function pauseTimer() {
+  if (state.timerId) clearInterval(state.timerId);
+  state.timerId = null;
+  $("timerStatus").textContent = "Timer paused.";
+}
+
+function beginVoting() {
+  pauseTimer();
+  state.votes = {};
+  const list = $("voteList");
+  list.replaceChildren();
+  state.players.forEach(player => {
+    const row = document.createElement("div");
+    row.className = "vote-row";
+    const name = document.createElement("strong");
+    name.textContent = player;
+    const button = document.createElement("button");
+    button.className = "secondary";
+    button.textContent = "Vote";
+    button.addEventListener("click", () => {
+      state.votes[player] = (state.votes[player] || 0) + 1;
+      button.textContent = "Voted ✓";
+      button.className = "success";
+      button.disabled = true;
+    });
+    row.append(name,button);
+    list.append(row);
+  });
+  showScreen("voting");
+}
+function finishVoting() {
+  const imposters = [...state.imposters];
+  $("resultWord").textContent = state.word;
+  $("resultImposters").textContent = imposters.join(", ");
+  $("resultPlayers").textContent = state.players.filter(p => !state.imposters.has(p)).join(", ");
+  const votes = $("resultVotes");
+  votes.replaceChildren();
+  const entries = Object.entries(state.votes);
+  if (!entries.length) {
+    votes.textContent = "No votes were cast.";
+  } else {
+    entries.sort((a,b) => b[1]-a[1]);
+    entries.forEach(([name,count]) => {
+      const p = document.createElement("p");
+      p.textContent = name + ": " + count + " vote(s)";
+      votes.append(p);
+    });
+  }
+  showScreen("results");
+}
+function playAgain() {
+  pauseTimer();
+  startGame();
+}
+
+// All button connections
+$("addPlayer").addEventListener("click",addPlayer);
+$("playerInput").addEventListener("keydown",e => {
+  if (e.key === "Enter") addPlayer();
+});
+$("selectAll").addEventListener("click",() => selectCategories(true));
+$("selectNone").addEventListener("click",() => selectCategories(false));
+$("saveCustom").addEventListener("click",saveCustomWords);
+$("startGame").addEventListener("click",startGame);
+$("revealButton").addEventListener("click",revealRole);
+$("nextPlayer").addEventListener("click",nextReveal);
+$("timerStart").addEventListener("click",startTimer);
+$("timerPause").addEventListener("click",pauseTimer);
+$("goVote").addEventListener("click",beginVoting);
+$("finishVote").addEventListener("click",finishVoting);
+$("playAgain").addEventListener("click",playAgain);
+$("backSetup").addEventListener("click",() => {
+  pauseTimer(); showScreen("setup");
+});
+
+// Restore saved information
+$("customWords").value = state.custom.join("\n");
+renderPlayers();
+renderCategories();
+if (state.custom.length) $("customStatus").textContent = state.custom.length + " custom words saved.";
+</script>
+</body>
+</html>
